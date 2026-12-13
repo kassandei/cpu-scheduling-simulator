@@ -1,0 +1,135 @@
+{
+  "name": "Scenario Starvation & Heavy-Tailed",
+  "config": {
+    "contextSwitchTime": 1,
+    "rrQuantum": 4,
+    "agingInterval": 10,
+    "cfsLatency": 16,
+    "cfsMinGranularity": 2,
+    "mlfqQuanta": [4, 8, 16, 32],
+    "mlfqBoostInterval": 60,
+    "strideQuantum": 4
+  },
+  "processes": [
+    {
+      "pid": "P1",
+      "arrivalTime": 0,
+      "type": "CPU-bound",
+      "priority": 10,
+      "nice": 5,
+      "tickets": 50,
+      "cpuBursts": [12, 10],
+      "ioBursts": [4]
+    },
+    {
+      "pid": "P2",
+      "arrivalTime": 0,
+      "type": "CPU-bound",
+      "priority": 2,
+      "nice": -5,
+      "tickets": 150,
+      "cpuBursts": [45, 25],
+      "ioBursts": [3]
+    },
+    {
+      "pid": "P3",
+      "arrivalTime": 1,
+      "type": "I/O-bound",
+      "priority": 1,
+      "nice": -8,
+      "tickets": 200,
+      "cpuBursts": [3, 3, 3, 3, 3],
+      "ioBursts": [5, 5, 5, 5]
+    },
+    {
+      "pid": "P4",
+      "arrivalTime": 2,
+      "type": "CPU-bound",
+      "priority": 9,
+      "nice": 10,
+      "tickets": 40,
+      "cpuBursts": [8, 6],
+      "ioBursts": [4]
+    },
+    {
+      "pid": "P5",
+      "arrivalTime": 5,
+      "type": "CPU-bound",
+      "priority": 3,
+      "nice": 0,
+      "tickets": 100,
+      "cpuBursts": [18, 14],
+      "ioBursts": [3]
+    },
+    {
+      "pid": "P6",
+      "arrivalTime": 10,
+      "type": "I/O-bound",
+      "priority": 2,
+      "nice": -2,
+      "tickets": 120,
+      "cpuBursts": [2, 3, 2, 3],
+      "ioBursts": [8, 7, 9]
+    },
+    {
+      "pid": "P7",
+      "arrivalTime": 15,
+      "type": "CPU-bound",
+      "priority": 1,
+      "nice": -6,
+      "tickets": 180,
+      "cpuBursts": [24],
+      "ioBursts": []
+    },
+    {
+      "pid": "P8",
+      "arrivalTime": 20,
+      "type": "CPU-bound",
+      "priority": 2,
+      "nice": 0,
+      "tickets": 100,
+      "cpuBursts": [16, 12],
+      "ioBursts": [4]
+    },
+    {
+      "pid": "P9",
+      "arrivalTime": 25,
+      "type": "I/O-bound",
+      "priority": 1,
+      "nice": -4,
+      "tickets": 150,
+      "cpuBursts": [3, 2, 3, 2],
+      "ioBursts": [6, 8, 6]
+    },
+    {
+      "pid": "P10",
+      "arrivalTime": 30,
+      "type": "CPU-bound",
+      "priority": 3,
+      "nice": 0,
+      "tickets": 100,
+      "cpuBursts": [20],
+      "ioBursts": []
+    },
+    {
+      "pid": "P11",
+      "arrivalTime": 35,
+      "type": "CPU-bound",
+      "priority": 2,
+      "nice": -3,
+      "tickets": 120,
+      "cpuBursts": [14, 10],
+      "ioBursts": [3]
+    },
+    {
+      "pid": "P12",
+      "arrivalTime": 40,
+      "type": "I/O-bound",
+      "priority": 4,
+      "nice": 2,
+      "tickets": 80,
+      "cpuBursts": [2, 2, 3],
+      "ioBursts": [9, 10]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+### IntelliJ IDEA ###
+out/
+.idea/workspace.xml
+.idea/uiDesigner.xml
+.kotlin
+
+### Output & Local Notes ###
+results/
+skills/
+GUIDA_CODICE.md
+
+### Eclipse / VS Code / macOS ###
+.classpath
+.project
+.settings/
+bin/
+.vscode/
+.DS_Store

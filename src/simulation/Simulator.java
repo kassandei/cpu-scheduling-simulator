@@ -7,15 +7,14 @@ import scheduler.classic.*;
 import java.util.*;
 
 /**
- * Discrete-Event CPU Scheduling Simulator.
- * Jumps directly from one event timestamp to the next (instead of stepping 1 tick at a time)
- * so fractional durations and long bursts are simulated accurately and quickly.
+ * Discrete-Event CPU Simulator.
+ * Jumps directly to the next event timestamp instead of incrementing time by 1 each loop.
  */
 public class Simulator {
 
     private static final double EPS = 1e-9;
 
-    /** Runs all classic and advanced schedulers on the same workload and returns their results. */
+    /** Runs all 10 schedulers on the same workload and returns their results. */
     public static List<Result> runAll(List<Process> processes, Config config) {
         List<Scheduler> schedulers = List.of(
                 new FCFS(), new SJF(), new SRTF(), new RoundRobin(config),
@@ -29,10 +28,7 @@ public class Simulator {
         return results;
     }
 
-    /**
-     * Executes one full discrete-event simulation for a single scheduler.
-     * Clones every input process first so each algorithm starts from identical initial state.
-     */
+    /** Runs one simulation for a single scheduler on a fresh copy of the processes. */
     public static Result run(List<Process> input, Config config, Scheduler scheduler) {
         List<Process> processes = new ArrayList<>();
         double time = Double.POSITIVE_INFINITY;
@@ -52,26 +48,26 @@ public class Simulator {
         int done = 0, csCount = 0;
 
         while (done < processes.size()) {
-            // 1. Admit new arrivals and processes that finished an I/O burst
+            // 1. Admit new arrivals and processes finishing I/O
             for (Process p : processes) {
                 boolean arrive = Process.NEW.equals(p.state) && p.wakeUpTime <= time + EPS;
                 boolean ioDone = Process.IO.equals(p.state) && p.wakeUpTime <= time + EPS;
                 if (arrive || ioDone) {
                     if (ioDone) { p.burstIndex++; p.remainingCpu = p.cpuBursts[p.burstIndex]; }
                     p.state = Process.READY;
-                    // Use exact wakeUpTime (not 'time') so wait time stays accurate even after a context switch
+                    // Use wakeUpTime (not 'time') so wait time is still right if it arrived during a CS
                     p.readyEnterTime = p.wakeUpTime;
                     scheduler.add(p, time, ioDone);
                 }
             }
 
-            // 2. Fire periodic scheduler tick (MLFQ Priority Boost / Priority Aging)
+            // 2. Run periodic event if due (MLFQ Priority Boost / Priority Aging)
             if (periodic > EPS && time + EPS >= nextPeriodic) {
                 scheduler.onPeriodic(processes, time);
                 while (nextPeriodic <= time + EPS) nextPeriodic += periodic;
             }
 
-            // 3. Preempt the running process if the scheduler requests it
+            // 3. Check if the running process should be preempted
             if (running != null && scheduler.shouldPreempt(running, elapsed, time)) {
                 running.state = Process.READY;
                 running.readyEnterTime = time;
@@ -79,7 +75,7 @@ public class Simulator {
                 running = null;
             }
 
-            // 4. Dispatch the next ready process when the CPU is free (charging context switch overhead)
+            // 4. If CPU is idle, pick the next ready process and apply context switch overhead
             if (running == null && !scheduler.isEmpty()) {
                 Process next = scheduler.pick(time);
                 boolean didCs = false;
@@ -102,16 +98,17 @@ public class Simulator {
                 running = lastOnCpu = next;
                 elapsed = 0;
                 sliceLeft = scheduler.getQuantum(running);
-                if (didCs) continue; // time moved forward during CS: re-run Step 1 to admit arrivals before jumping
+                // Re-check Step 1 if time moved forward during a context switch
+                if (didCs) continue;
             }
 
-            // 5. Find the earliest future discrete event timestamp
+            // 5. Find the timestamp of the next event
             double nextTime = Double.POSITIVE_INFINITY;
             if (running != null) {
                 nextTime = Math.min(nextTime, time + running.remainingCpu);
                 nextTime = Math.min(nextTime, time + sliceLeft);
                 if (elapsed + EPS < scheduler.getMinRunTime()) {
-                    // Schedule a stop at minGranularity so CFS can check preemption as soon as allowed
+                    // Stop at minGranularity so CFS can check preemption right away
                     nextTime = Math.min(nextTime, time + scheduler.getMinRunTime() - elapsed);
                 }
             }
@@ -124,7 +121,7 @@ public class Simulator {
                 nextTime = Math.min(nextTime, nextPeriodic);
             }
 
-            // 6. Jump clock to nextTime and charge elapsed CPU time
+            // 6. Jump to nextTime and update CPU time
             double dt = nextTime - time;
             if (running != null && dt > EPS) {
                 addBlock(cpuBlocks, new GanttBlock(time, nextTime, running.pid, GanttBlock.CPU, ""));
@@ -137,7 +134,7 @@ public class Simulator {
             }
             time = nextTime;
 
-            // 7. Transition running process if its burst ended (to IO or DONE) or its quantum expired
+            // 7. Handle burst completion (go to IO or DONE) or quantum expiration
             if (running != null) {
                 if (running.remainingCpu <= EPS) {
                     if (running.hasNextIo()) {
@@ -162,11 +159,10 @@ public class Simulator {
         return new Result(scheduler, processes, cpuBlocks, procBlocks, time, busyCpu, csCount);
     }
 
-    /** Merges consecutive Gantt blocks of the same process and state to keep the chart uncluttered. */
+    /** Merges two adjacent blocks of the same process and state into one rectangle. */
     private static void addBlock(List<GanttBlock> list, GanttBlock b) {
         if (!list.isEmpty()) {
             GanttBlock last = list.get(list.size() - 1);
-            // If the same process kept running seamlessly across an arrival event, extend the previous rectangle
             if (last.pid.equals(b.pid) && last.type.equals(b.type) && Math.abs(last.end - b.start) <= EPS) {
                 last.end = b.end;
                 return;

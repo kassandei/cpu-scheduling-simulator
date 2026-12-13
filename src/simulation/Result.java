@@ -8,10 +8,7 @@ import java.io.IOException;
 import java.nio.file.*;
 import java.util.*;
 
-/**
- * Computes and stores all performance, tail-latency, fairness, and starvation metrics
- * produced by one scheduling algorithm run.
- */
+/** Calculates and stores all metrics for one scheduling algorithm run. */
 public class Result {
 
     private static final Gson gson = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
@@ -24,10 +21,7 @@ public class Result {
     public final double avgTurnaround, avgResponse, avgStretch, cpuUtil, jainFairness;
     public final int contextSwitches;
 
-    /**
-     * Aggregates per-process timings into standard averages, tail percentiles (P95/P99),
-     * max continuous wait streak, slowdown/stretch, and Jain's Fairness Index.
-     */
+    /** Computes averages, P95/P99 percentiles, max wait streak, stretch, and Jain's fairness index. */
     public Result(Scheduler s, List<Process> processes, List<GanttBlock> cpuBlocks,
                   List<GanttBlock> processBlocks, double makespan, double busyCpu, int contextSwitches) {
         this.key = s.key;
@@ -51,13 +45,13 @@ public class Result {
             sumS += p.getStretch();
             if (p.maxSingleWait > streak) streak = p.maxSingleWait;
 
-            // Jain's Fairness Index: J = (sum x_i)^2 / (n * sum x_i^2), with service rate x_i = CPU_i / Turnaround_i
+            // Jain's Fairness Index: J = (sum x)^2 / (n * sum x^2), where x = CPU / Turnaround
             double rate = p.getTurnaround() > 0 ? p.getTotalCpu() / p.getTurnaround() : 1;
             sumRate += rate;
             sumRateSq += rate * rate;
         }
 
-        // Sorting waiting times lets us read P95, P99, and Max directly
+        // Sort waits ascending to read P95, P99, and Max
         Arrays.sort(waits);
         this.avgWait = n > 0 ? sumW / n : 0;
         this.p95Wait = percentile(waits, 95);
@@ -72,16 +66,12 @@ public class Result {
         this.jainFairness = (n > 0 && sumRateSq > 0) ? (sumRate * sumRate) / (n * sumRateSq) : 1;
     }
 
-    /** Returns the p-th percentile (e.g. 95 or 99) from an already sorted array of waiting times. */
+    /** Returns the p-th percentile from a sorted array of waiting times. */
     private static double percentile(double[] sorted, int p) {
-        // Maps p% onto a valid index in [0 .. length - 1]
         return sorted.length == 0 ? 0 : sorted[(int) Math.round((p / 100.0) * (sorted.length - 1))];
     }
 
-    /**
-     * Saves the summary metrics of all algorithms to a formatted JSON report.
-     * Uses explicit maps so only clean summary metrics are written (excluding raw Gantt blocks).
-     */
+    /** Saves only the summary metrics of all algorithms to a JSON file. */
     public static void saveJson(Path path, List<Result> results) throws IOException {
         List<Map<String, Object>> rows = new ArrayList<>();
         for (Result r : results) {
@@ -106,7 +96,7 @@ public class Result {
         Files.writeString(path, gson.toJson(rows));
     }
 
-    /** Exports all algorithm summary metrics to a CSV file (ready to open in Excel or Sheets). */
+    /** Exports all algorithm metrics to a CSV file (openable in Excel). */
     public static void saveCsv(Path path, List<Result> results) throws IOException {
         if (path.getParent() != null) Files.createDirectories(path.getParent());
         StringBuilder sb = new StringBuilder("Algorithm,Avg_WT,P95_WT,P99_WT,Max_WT,Max_Streak,Tail_Ratio,Avg_TT,Avg_RT,Stretch,CPU_%,Jain,CS\n");

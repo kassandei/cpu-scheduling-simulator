@@ -8,10 +8,7 @@ import process.Process;
 import simulation.*;
 import java.util.*;
 
-/**
- * Draws the interactive Gantt chart on a JavaFX {@link Pane}.
- * Uses standard {@link Rectangle} shapes with hover {@link Tooltip}s because JavaFX has no built-in Gantt widget.
- */
+/** Draws the Gantt chart (CPU, Context Switches, I/O, Ready wait) using JavaFX rectangles and tooltips. */
 public class GanttDrawer {
 
     private static final Color[] COLORS = {
@@ -19,10 +16,7 @@ public class GanttDrawer {
             Color.web("#59A14F"), Color.web("#EDC948"), Color.web("#B07AA1"), Color.web("#FF9DA7")
     };
 
-    /**
-     * Renders the CPU timeline (execution + context switches), one row per process (CPU, I/O, Ready wait),
-     * and the bottom time axis scaled by {@code scale} pixels per time unit.
-     */
+    /** Draws the CPU row, one row per process, and the time axis at the bottom. */
     public static void draw(Pane pane, Result r, double scale) {
         pane.getChildren().clear();
         if (r == null) return;
@@ -31,14 +25,14 @@ public class GanttDrawer {
         Map<String, Color> pidColor = new HashMap<>();
         for (int i = 0; i < r.processes.size(); i++) pidColor.put(r.processes.get(i).pid, COLORS[i % COLORS.length]);
 
-        // Row 0: global CPU timeline (colored CPU bursts + dark gray Context Switches)
+        // Row 0: CPU timeline (execution + context switches)
         addText(pane, "CPU", 10, y + 3, true);
         for (GanttBlock b : r.cpuBlocks) {
             Color c = GanttBlock.CS.equals(b.type) ? Color.DARKSLATEGRAY : pidColor.getOrDefault(b.pid, Color.STEELBLUE);
             addRect(pane, left, y, rowH - 6, b, c, scale);
         }
 
-        // Process rows: CPU, I/O (light blue), and Ready Wait (yellow)
+        // Process rows: CPU, I/O (light blue), Ready wait (yellow)
         y += rowH + 8;
         for (Process p : r.processes) {
             addText(pane, p.pid, 10, y + 3, true);
@@ -51,16 +45,15 @@ public class GanttDrawer {
             y += rowH;
         }
 
-        // Bottom time axis with numeric ticks
+        // Bottom time axis (keep tick labels ~60px apart so numbers don't overlap when zooming)
         double endX = left + r.makespan * scale;
         pane.getChildren().add(new Line(left, y + 6, endX, y + 6));
-        // Keep axis tick labels roughly 60px apart regardless of zoom level so numbers never overlap
         double step = Math.max(1, Math.ceil(60 / scale));
         for (double t = 0; t <= r.makespan + 0.01; t += step) addText(pane, String.valueOf((int) t), left + t * scale - 6, y + 10, false);
         pane.setPrefSize(Math.max(800, endX + 50), y + 36);
     }
 
-    /** Places a label at coordinates {@code (x, y)} on the Gantt pane. */
+    /** Adds a label at position (x, y). */
     private static void addText(Pane pane, String text, double x, double y, boolean bold) {
         Label l = new Label(text);
         l.setLayoutX(x); l.setLayoutY(y);
@@ -68,7 +61,7 @@ public class GanttDrawer {
         pane.getChildren().add(l);
     }
 
-    /** Draws one colored interval block with a hover tooltip and optional PID text inside wide CPU blocks. */
+    /** Draws one colored block with a hover tooltip and PID text if wide enough. */
     private static void addRect(Pane pane, int left, int y, int h, GanttBlock b, Color c, double scale) {
         double x = left + b.start * scale, w = Math.max(2, (b.end - b.start) * scale);
         Rectangle rect = new Rectangle(x, y, w, h);

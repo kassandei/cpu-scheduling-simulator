@@ -3,39 +3,36 @@ package process;
 import java.util.Arrays;
 
 /**
- * Abstract superclass representing a simulated process.
- * Subclasses ({@link CpuProcess} and {@link IoProcess}) separate CPU-bound and I/O-bound workloads
- * so they can be stored together in a single polymorphic {@code List<Process>}.
+ * Base class for all processes.
+ * CpuProcess and IoProcess extend this class so they can stay in the same List<Process>.
  */
 public abstract class Process {
 
-    // Lifecycle states stored as simple Strings instead of an enum for readability
     public static final String NEW = "NEW", READY = "READY", RUNNING = "RUNNING", IO = "IO", DONE = "DONE";
 
-    // Input properties (loaded from JSON or synthetic generator)
+    // Input properties
     public String pid = "P?", type;
     public double arrivalTime = 0;
-    public int priority = 5;           // 1 = highest priority, larger number = lower priority
-    public int nice = 0;               // Linux CFS nice value in [-20 .. +19]
-    public int tickets = 100;          // Stride Scheduling tickets (>= 1)
-    public double[] cpuBursts = {5};   // Alternating CPU burst durations
-    public double[] ioBursts = {};     // I/O burst durations between CPU bursts
+    public int priority = 5;           // 1 = highest priority
+    public int nice = 0;               // Linux CFS [-20 .. +19]
+    public int tickets = 100;          // Stride tickets
+    public double[] cpuBursts = {5};
+    public double[] ioBursts = {};
 
-    // Runtime simulation fields (reset on each simulation run)
+    // Runtime state during simulation
     public String state = NEW;
     public int burstIndex = 0;
     public double remainingCpu, wakeUpTime, firstCpuTime = -1, finishTime;
     public double readyEnterTime, waitingTime, maxSingleWait;
 
-    // Extra counters used by advanced schedulers (CFS, MLFQ, Stride)
+    // Extra fields for CFS, MLFQ, and Stride
     public double vruntime, mlfqTimeUsed, stride, pass;
     public int cfsWeight = 1024, mlfqLevel;
     public boolean cfsStarted, strideStarted;
 
-    /** Empty constructor required by Gson when loading a process from JSON. */
+    /** Empty constructor needed by Gson when reading JSON. */
     protected Process() {}
 
-    /** Creates a process with all scheduling parameters and initializes runtime fields. */
     protected Process(String pid, double arrivalTime, int priority, int nice,
                       int tickets, double[] cpuBursts, double[] ioBursts) {
         this.pid = pid;
@@ -48,10 +45,7 @@ public abstract class Process {
         init();
     }
 
-    /**
-     * Validates input values and resets runtime counters before starting a simulation.
-     * Called both by the constructor and right after Gson reads a JSON object.
-     */
+    /** Sets safe default values and resets runtime fields before a simulation. */
     public void init() {
         type = getType();
         priority = Math.max(1, priority);
@@ -68,30 +62,27 @@ public abstract class Process {
         stride = 10000.0 / tickets;
     }
 
-    /** Returns the process category label ("CPU-bound" or "I/O-bound"). */
+    /** Returns "CPU-bound" or "I/O-bound". */
     public abstract String getType();
 
-    /**
-     * Returns a fresh copy of this process with reset runtime fields.
-     * Used so every scheduling algorithm runs on identical initial data.
-     */
+    /** Returns a fresh copy so every scheduler starts with clean data. */
     public abstract Process copy();
 
-    /** Returns true if an I/O burst follows the current CPU burst. */
+    /** True if there is an I/O burst after the current CPU burst. */
     public boolean hasNextIo() { return burstIndex < ioBursts.length && ioBursts[burstIndex] > 0; }
 
-    /** Returns the sum of all CPU burst durations for this process. */
+    /** Sum of all CPU bursts. */
     public double getTotalCpu() { double s = 0; for (double b : cpuBursts) s += b; return s; }
 
-    /** Returns the sum of all I/O burst durations for this process. */
+    /** Sum of all I/O bursts. */
     public double getTotalIo()  { double s = 0; for (double b : ioBursts)  s += b; return s; }
 
-    /** Turnaround Time = finishTime - arrivalTime (total time spent in the system). */
+    /** Turnaround time = finishTime - arrivalTime. */
     public double getTurnaround() { return finishTime - arrivalTime; }
 
-    /** Response Time = firstCpuTime - arrivalTime (wait before first CPU execution). */
+    /** Response time = firstCpuTime - arrivalTime. */
     public double getResponse()   { return firstCpuTime < 0 ? 0 : firstCpuTime - arrivalTime; }
 
-    /** Slowdown / Stretch = Turnaround Time / Total CPU Time (1.0x means zero delay). */
+    /** Stretch (slowdown) = turnaround / total CPU time. */
     public double getStretch()    { double c = getTotalCpu(); return c > 0 ? getTurnaround() / c : 1; }
 }

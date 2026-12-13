@@ -10,13 +10,10 @@ import workload.WorkloadLoader;
 import java.nio.file.Path;
 import java.util.List;
 
-/**
- * Application entry point.
- * Launches the JavaFX graphical interface by default, or runs terminal batch mode when given a JSON file path.
- */
+/** Entry point: opens the JavaFX GUI, or runs in terminal mode if a JSON path is passed. */
 public class Main extends Application {
 
-    /** Loads the Scene Builder layout ({@code main.fxml}) and opens the main window. */
+    /** Loads main.fxml and shows the main window. */
     @Override
     public void start(Stage stage) throws Exception {
         FXMLLoader loader = new FXMLLoader(getClass().getResource("/gui/main.fxml"));
@@ -25,10 +22,7 @@ public class Main extends Application {
         stage.show();
     }
 
-    /**
-     * Starts the GUI when called with no arguments; otherwise loads the given JSON workload,
-     * simulates every scheduler, saves JSON/CSV reports, and prints a comparison table.
-     */
+    /** Launches the GUI with no arguments, or runs all schedulers in CLI mode with a JSON file. */
     public static void main(String[] args) throws Exception {
         if (args.length == 0) {
             launch(args);

@@ -6,9 +6,8 @@ import simulation.Config;
 import java.util.TreeSet;
 
 /**
- * Deterministic Proportional-Share Stride Scheduler.
- * Each process gets {@code stride = 10000 / tickets} and is stored in a {@link TreeSet} (O(log N))
- * ordered by smallest {@code pass}, serving as a deterministic counterpart to Linux CFS.
+ * Stride Scheduling (proportional-share).
+ * Each process has stride = 10000 / tickets; uses a TreeSet (O(log N)) to pick the lowest pass.
  */
 public class Stride extends Scheduler {
 
@@ -20,16 +19,12 @@ public class Stride extends Scheduler {
     private final double quantum;
     private double minPass = 0;
 
-    /** Creates a Stride scheduler using {@code config.strideQuantum}. */
     public Stride(Config config) {
         super("STRIDE", "Stride Scheduling");
         this.quantum = Math.max(0.5, config.strideQuantum);
     }
 
-    /**
-     * Inserts a process into the pass-ordered tree.
-     * New arrivals and I/O wakeups catch up to {@code minPass} so they do not unfairly jump ahead.
-     */
+    /** Adds a process to the tree; new arrivals and I/O wakeups start from minPass. */
     @Override
     public void add(Process p, double now, boolean fromIo) {
         if (!p.strideStarted) { p.pass = minPass; p.strideStarted = true; }
@@ -37,7 +32,7 @@ public class Stride extends Scheduler {
         tree.add(p);
     }
 
-    /** Picks the ready process with the lowest {@code pass} value in O(log N). */
+    /** Picks the process with the lowest pass value in O(log N). */
     @Override
     public Process pick(double now) {
         Process p = tree.pollFirst();
@@ -45,16 +40,13 @@ public class Stride extends Scheduler {
         return p;
     }
 
-    /** Returns true if no processes are waiting. */
     @Override public boolean isEmpty() { return tree.isEmpty(); }
-
-    /** Returns the fixed execution quantum. */
     @Override public double getQuantum(Process p) { return quantum; }
 
-    /** Advances {@code pass} proportionally to the process's stride and fraction of quantum executed. */
+    /** Increases pass in proportion to how much of the quantum the process actually ran. */
     @Override
     public void onRun(Process p, double dt) {
-        // Scale by (dt / quantum) so partial runs (e.g. early I/O yield) only pay a proportional pass increase
+        // Scale by (dt / quantum) for partial runs (e.g. when a burst ends early for I/O)
         p.pass += p.stride * (dt / quantum);
         double m = tree.isEmpty() ? p.pass : Math.min(p.pass, tree.first().pass);
         if (m > minPass) minPass = m;

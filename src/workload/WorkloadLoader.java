@@ -9,17 +9,12 @@ import java.io.IOException;
 import java.nio.file.*;
 import java.util.*;
 
-/**
- * Loads and saves JSON workload files using Google Gson instead of fragile manual string parsing.
- */
+/** Loads and saves JSON workload files using Gson. */
 public class WorkloadLoader {
 
     private static final Gson gson = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
-    /**
-     * Reads a JSON workload file and instantiates each entry as {@link CpuProcess} or {@link IoProcess}
-     * inside a single {@code List<Process>}.
-     */
+    /** Reads a JSON file and creates a list of CpuProcess / IoProcess objects. */
     public static Workload load(Path path) throws IOException {
         JsonObject root = JsonParser.parseString(Files.readString(path)).getAsJsonObject();
         String name = root.has("name") ? root.get("name").getAsString() : path.getFileName().toString();
@@ -32,16 +27,13 @@ public class WorkloadLoader {
             Process p = (type.contains("i/o") || type.contains("io"))
                     ? gson.fromJson(elem, IoProcess.class)
                     : gson.fromJson(elem, CpuProcess.class);
-            p.init(); // Gson skips our parameterized constructor, so init() sets remainingCpu, wakeUpTime, and stride
+            p.init(); // Gson does not call our main constructor, so we initialize runtime fields here
             list.add(p);
         }
         return new Workload(name, cfg, list);
     }
 
-    /**
-     * Saves a workload to a clean JSON file.
-     * Uses explicit maps so only input properties are written (excluding runtime simulation counters).
-     */
+    /** Saves only the input fields of each process to a clean JSON file. */
     public static void save(Path path, Workload workload) throws IOException {
         List<Map<String, Object>> procs = new ArrayList<>();
         for (Process p : workload.processes) {

@@ -5,20 +5,14 @@ import process.Process;
 import simulation.Config;
 import java.util.*;
 
-/**
- * Parametric synthetic workload generator with a reproducible random seed.
- * Supports Uniform, Exponential, and Heavy-Tailed (Pareto) burst distributions.
- */
+/** Generates random workloads with a fixed seed so results can be reproduced. */
 public class WorkloadGenerator {
 
     public static final String UNIFORM = "Uniform";
     public static final String EXPONENTIAL = "Exponential";
     public static final String HEAVY_TAILED = "Heavy-Tailed (Pareto)";
 
-    /**
-     * Generates {@code count} mixed CPU-bound and I/O-bound processes using a fixed seed so experiments
-     * can be repeated with identical results. The first 3 processes arrive at t=0 to force contention.
-     */
+    /** Creates count mixed processes with the chosen I/O ratio, burst distribution, and seed. */
     public static Workload generate(int count, double ioRatio, String dist, long seed, Config config) {
         Random rnd = new Random(seed);
         List<Process> list = new ArrayList<>();
@@ -27,6 +21,7 @@ public class WorkloadGenerator {
 
         for (int i = 1; i <= n; i++) {
             boolean isIo = rnd.nextDouble() < ioRatio;
+            // First 3 processes arrive at t=0 so the CPU is busy immediately
             double arrival = (i <= 3) ? 0 : Math.round(rnd.nextDouble() * Math.max(10, n * 2.5));
             int bursts = isIo ? (3 + rnd.nextInt(3)) : (1 + rnd.nextInt(2));
             double[] cpu = new double[bursts];
@@ -52,16 +47,12 @@ public class WorkloadGenerator {
         return new Workload("Synthetic (" + dist + ", N=" + n + ", seed=" + seed + ")", config.copy(), list);
     }
 
-    /**
-     * Samples a CPU burst duration from the chosen distribution.
-     * Heavy-Tailed Pareto creates many short jobs and occasional very long ones, exposing starvation.
-     */
+    /** Generates a random burst duration using Uniform, Exponential, or Pareto distribution. */
     private static double sample(Random rnd, String dist, double min, double max) {
         double u = Math.max(0.0001, rnd.nextDouble()); // avoid log(0) or division by zero
         if (UNIFORM.equals(dist)) return min + u * (max - min);
-        // Inverse-CDF exponential formula (-ln(u) is positive because 0 < u < 1)
         if (EXPONENTIAL.equals(dist)) return Math.min(min - Math.log(u) * ((min + max) / 2.5), max * 2);
-        // Inverse-CDF Pareto (alpha=1.35) capped at max*3.5 so a single outlier stays readable on the Gantt chart
+        // Pareto heavy-tail: mostly short jobs with a few very long ones (capped so Gantt stays readable)
         return Math.min(min / Math.pow(u, 1.0 / 1.35), max * 3.5);
     }
 }

@@ -1,0 +1,74 @@
+.root {
+    -fx-font-family: "System";
+    -fx-font-size: 13px;
+    -fx-background-color: #f3f5f8;
+}
+
+.tool-bar {
+    -fx-background-color: white;
+    -fx-border-color: transparent transparent #dfe3ea transparent;
+    -fx-padding: 8 12 8 12;
+    -fx-spacing: 8;
+}
+
+.button {
+    -fx-background-color: white;
+    -fx-border-color: #cfd6e0;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-padding: 6 12 6 12;
+    -fx-cursor: hand;
+}
+
+.button:hover {
+    -fx-background-color: #eef2f7;
+}
+
+.primary-btn {
+    -fx-background-color: #2563eb;
+    -fx-text-fill: white;
+    -fx-border-color: #2563eb;
+    -fx-font-weight: bold;
+}
+
+.primary-btn:hover {
+    -fx-background-color: #1d4ed8;
+}
+
+.card {
+    -fx-background-color: white;
+    -fx-background-radius: 8;
+    -fx-border-color: #dfe3ea;
+    -fx-border-radius: 8;
+    -fx-padding: 12;
+}
+
+.tab-pane .tab-header-area .tab-header-background {
+    -fx-background-color: #e9edf3;
+}
+
+.tab-pane .tab {
+    -fx-background-color: #e9edf3;
+    -fx-padding: 6 14 6 14;
+}
+
+.tab-pane .tab:selected {
+    -fx-background-color: white;
+    -fx-font-weight: bold;
+}
+
+.table-view {
+    -fx-background-radius: 6;
+    -fx-border-color: #dfe3ea;
+    -fx-border-radius: 6;
+}
+
+.table-view .column-header {
+    -fx-background-color: #f8fafc;
+    -fx-font-weight: bold;
+}
+
+/* Distinct bar colors (Avg = blue, P95 = amber, Max = red) */
+.default-color0.chart-bar { -fx-bar-fill: #3b82f6; }
+.default-color1.chart-bar { -fx-bar-fill: #f59e0b; }
+.default-color2.chart-bar { -fx-bar-fill: #ef4444; }

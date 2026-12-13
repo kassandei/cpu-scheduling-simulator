@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.chart.BarChart?>
+<?import javafx.scene.chart.CategoryAxis?>
+<?import javafx.scene.chart.NumberAxis?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane prefHeight="740.0" prefWidth="1200.0"
+            stylesheets="@style.css"
+            xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="gui.MainController">
+
+    <top>
+        <ToolBar>
+            <Button text="Load JSON" onAction="#onLoad" styleClass="primary-btn"/>
+            <Button text="Generate" onAction="#onGenerate"/>
+            <Button text="Parameters" onAction="#onParameters"/>
+            <Separator orientation="VERTICAL"/>
+            <Button text="Save JSON" onAction="#onSave"/>
+            <Button text="Export CSV" onAction="#onExportCsv"/>
+            <Pane HBox.hgrow="ALWAYS"/>
+            <Label fx:id="statusLabel" text="" style="-fx-font-weight: bold;"/>
+        </ToolBar>
+    </top>
+
+    <center>
+        <TabPane tabClosingPolicy="UNAVAILABLE">
+
+            <Tab text="Compare">
+                <BorderPane>
+                    <padding><Insets top="12" right="12" bottom="12" left="12"/></padding>
+
+                    <left>
+                        <VBox spacing="8" prefWidth="220" styleClass="card">
+                            <BorderPane.margin><Insets right="12"/></BorderPane.margin>
+                            <Label text="Algorithms" style="-fx-font-weight: bold;"/>
+                            <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS">
+                                <VBox fx:id="algoChecksBox" spacing="6">
+                                    <padding><Insets top="6" right="6" bottom="6" left="6"/></padding>
+                                </VBox>
+                            </ScrollPane>
+                            <HBox spacing="6">
+                                <Button text="All" onAction="#onSelectAll" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+                                <Button text="Aging" onAction="#onSelectAging" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+                                <Button text="Clear" onAction="#onSelectNone" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+                            </HBox>
+                        </VBox>
+                    </left>
+
+                    <center>
+                        <TableView fx:id="compareTable"/>
+                    </center>
+                </BorderPane>
+            </Tab>
+
+            <Tab text="Details">
+                <VBox spacing="10">
+                    <padding><Insets top="12" right="12" bottom="12" left="12"/></padding>
+
+                    <HBox spacing="12" alignment="CENTER_LEFT" styleClass="card">
+                        <Label text="Algorithm:" style="-fx-font-weight: bold;"/>
+                        <ComboBox fx:id="detailCombo" prefWidth="240" onAction="#onUpdateDetails"/>
+                    </HBox>
+
+                    <TableView fx:id="detailTable" VBox.vgrow="ALWAYS"/>
+                </VBox>
+            </Tab>
+
+            <Tab text="Gantt">
+                <VBox spacing="10">
+                    <padding><Insets top="12" right="12" bottom="12" left="12"/></padding>
+
+                    <HBox spacing="12" alignment="CENTER_LEFT" styleClass="card">
+                        <Label text="Algorithm:" style="-fx-font-weight: bold;"/>
+                        <ComboBox fx:id="ganttCombo" prefWidth="230" onAction="#onUpdateGantt"/>
+                        <Label text="Zoom:"/>
+                        <Slider fx:id="zoomSlider" min="2" max="30" value="8" prefWidth="150"/>
+                        <Pane HBox.hgrow="ALWAYS"/>
+                        <Label text="■ CPU" style="-fx-text-fill: #3b82f6; -fx-font-weight: bold;"/>
+                        <Label text="■ CS" style="-fx-text-fill: #374151; -fx-font-weight: bold;"/>
+                        <Label text="■ I/O" style="-fx-text-fill: #0ea5e9; -fx-font-weight: bold;"/>
+                        <Label text="■ Ready" style="-fx-text-fill: #d97706; -fx-font-weight: bold;"/>
+                    </HBox>
+
+                    <ScrollPane VBox.vgrow="ALWAYS" styleClass="card">
+                        <Pane fx:id="ganttPane"/>
+                    </ScrollPane>
+                </VBox>
+            </Tab>
+
+            <Tab text="Charts">
+                <VBox spacing="10">
+                    <padding><Insets top="12" right="12" bottom="12" left="12"/></padding>
+
+                    <HBox spacing="12" alignment="CENTER_LEFT" styleClass="card">
+                        <Label text="Metric:" style="-fx-font-weight: bold;"/>
+                        <ComboBox fx:id="chartCombo" prefWidth="260" onAction="#onUpdateChart"/>
+                    </HBox>
+
+                    <BarChart fx:id="barChart" animated="false" legendVisible="false"
+                              styleClass="card" VBox.vgrow="ALWAYS">
+                        <xAxis><CategoryAxis label="Algorithm"/></xAxis>
+                        <yAxis><NumberAxis label="Value"/></yAxis>
+                    </BarChart>
+                </VBox>
+            </Tab>
+
+            <Tab text="Starvation">
+                <SplitPane dividerPositions="0.52">
+                    <padding><Insets top="12" right="12" bottom="12" left="12"/></padding>
+
+                    <VBox spacing="6" styleClass="card">
+                        <Label text="Avg vs P95 vs Max Waiting Time" style="-fx-font-weight: bold;"/>
+                        <BarChart fx:id="starvationChart" animated="false" VBox.vgrow="ALWAYS">
+                            <xAxis><CategoryAxis label="Algorithm"/></xAxis>
+                            <yAxis><NumberAxis label="Waiting Time"/></yAxis>
+                        </BarChart>
+                    </VBox>
+
+                    <VBox spacing="6" styleClass="card">
+                        <HBox spacing="8" alignment="CENTER_LEFT">
+                            <Label text="Per-Process Wait:" style="-fx-font-weight: bold;"/>
+                            <ComboBox fx:id="starvationCombo" prefWidth="220" onAction="#onUpdateStarvationChart"/>
+                        </HBox>
+                        <BarChart fx:id="processWaitChart" animated="false" VBox.vgrow="ALWAYS">
+                            <xAxis><CategoryAxis label="Process"/></xAxis>
+                            <yAxis><NumberAxis label="Time"/></yAxis>
+                        </BarChart>
+                    </VBox>
+                </SplitPane>
+            </Tab>
+
+        </TabPane>
+    </center>
+</BorderPane>

@@ -14,7 +14,10 @@ import java.io.File;
 import java.nio.file.*;
 import java.util.*;
 
-// Controller for main.fxml (open src/gui/main.fxml in Scene Builder to edit the layout).
+/**
+ * JavaFX controller bound to {@code main.fxml} (editable visually in Scene Builder).
+ * Connects toolbar buttons, tables, Gantt chart, and native JavaFX BarCharts to the simulator.
+ */
 public class MainController {
 
     private static final String[] METRICS = {
@@ -37,6 +40,7 @@ public class MainController {
     private List<Result> results = new ArrayList<>();
     private final List<CheckBox> checks = new ArrayList<>();
 
+    /** Called automatically by JavaFX after loading {@code main.fxml}: sets up tables and loads a default workload. */
     @FXML
     public void initialize() {
         setupCompareTable();
@@ -49,6 +53,7 @@ public class MainController {
         else { workload = WorkloadGenerator.generate(12, 0.45, WorkloadGenerator.HEAVY_TAILED, 42, config); runAll(); }
     }
 
+    /** Opens a file chooser to load a JSON workload and immediately runs all algorithms on it. */
     @FXML private void onLoad() {
         FileChooser fc = new FileChooser();
         fc.getExtensionFilters().add(new FileChooser.ExtensionFilter("JSON", "*.json"));
@@ -57,6 +62,7 @@ public class MainController {
         if (f != null) loadFile(f.toPath());
     }
 
+    /** Shows a dialog to generate a reproducible synthetic workload with custom size, I/O ratio, distribution, and seed. */
     @FXML private void onGenerate() {
         TextField nF = new TextField("15"), ioF = new TextField("45"), seedF = new TextField("42");
         ComboBox<String> dist = new ComboBox<>();
@@ -75,6 +81,7 @@ public class MainController {
         runAll();
     }
 
+    /** Shows a dialog to adjust simulation parameters (context switch overhead, quanta, aging, CFS, MLFQ) and re-runs. */
     @FXML private void onParameters() {
         TextField cs = new TextField("" + config.contextSwitchTime), rr = new TextField("" + config.rrQuantum);
         TextField ag = new TextField("" + config.agingInterval), cfs = new TextField("" + config.cfsLatency);
@@ -95,6 +102,7 @@ public class MainController {
         runAll();
     }
 
+    /** Saves the current workload and configuration to a JSON file chosen by the user. */
     @FXML private void onSave() {
         if (workload == null) return;
         FileChooser fc = new FileChooser(); fc.setInitialFileName("workload.json");
@@ -103,6 +111,7 @@ public class MainController {
         catch (Exception e) { new Alert(Alert.AlertType.ERROR, e.getMessage()).showAndWait(); }
     }
 
+    /** Exports the currently selected algorithms' metrics to a CSV file. */
     @FXML private void onExportCsv() {
         FileChooser fc = new FileChooser(); fc.setInitialFileName("results.csv");
         File f = fc.showSaveDialog(statusLabel.getScene().getWindow());
@@ -110,18 +119,25 @@ public class MainController {
         catch (Exception e) { new Alert(Alert.AlertType.ERROR, e.getMessage()).showAndWait(); }
     }
 
+    /** Selects all algorithms in the comparison sidebar. */
     @FXML private void onSelectAll()   { for (CheckBox c : checks) c.setSelected(true);  updateCompare(); }
+
+    /** Clears all algorithm checkboxes in the comparison sidebar. */
     @FXML private void onSelectNone()  { for (CheckBox c : checks) c.setSelected(false); updateCompare(); }
+
+    /** Quick filter selecting only the three Priority Aging variants to compare their trade-offs directly. */
     @FXML private void onSelectAging() {
         for (int i = 0; i < checks.size(); i++) checks.get(i).setSelected("PRIO".equals(results.get(i).key));
         updateCompare();
     }
 
+    /** Loads a JSON workload from disk, copies its config, and runs all schedulers. */
     private void loadFile(Path path) {
         try { workload = WorkloadLoader.load(path); config = workload.config.copy(); runAll(); }
         catch (Exception e) { new Alert(Alert.AlertType.ERROR, e.getMessage()).showAndWait(); }
     }
 
+    /** Runs every scheduler, auto-saves JSON/CSV reports in {@code results/}, and refreshes all five tabs. */
     private void runAll() {
         results = Simulator.runAll(workload.processes, config);
         try { Result.saveJson(Path.of("results", "last_results.json"), results);
@@ -151,12 +167,14 @@ public class MainController {
         updateCompare(); onUpdateDetails(); onUpdateGantt(); onUpdateStarvationChart();
     }
 
+    /** Returns only the {@link Result} objects checked in the left sidebar. */
     private List<Result> selected() {
         List<Result> list = new ArrayList<>();
         for (int i = 0; i < checks.size(); i++) if (checks.get(i).isSelected()) list.add(results.get(i));
         return list;
     }
 
+    /** Refreshes the comparison table, the metric bar chart, and the Avg/P95/Max tail-latency chart. */
     private void updateCompare() {
         List<Result> sel = selected();
         compareTable.getItems().setAll(sel);
@@ -174,6 +192,7 @@ public class MainController {
         starvationChart.getData().add(sAvg); starvationChart.getData().add(sP95); starvationChart.getData().add(sMax);
     }
 
+    /** Rebuilds the Details table showing only the columns relevant to the selected algorithm. */
     @FXML private void onUpdateDetails() {
         int i = detailCombo.getSelectionModel().getSelectedIndex();
         if (i < 0 || i >= results.size()) return;
@@ -193,11 +212,13 @@ public class MainController {
         detailTable.getItems().setAll(r.processes);
     }
 
+    /** Redraws the Gantt chart whenever the chosen algorithm or zoom level changes. */
     @FXML private void onUpdateGantt() {
         int i = ganttCombo.getSelectionModel().getSelectedIndex();
         if (i >= 0 && i < results.size()) GanttDrawer.draw(ganttPane, results.get(i), zoomSlider.getValue());
     }
 
+    /** Redraws the single-metric comparison BarChart for the selected algorithms. */
     @FXML private void onUpdateChart() {
         int m = chartCombo.getSelectionModel().getSelectedIndex();
         if (m < 0) return;
@@ -207,6 +228,7 @@ public class MainController {
         barChart.getData().add(s);
     }
 
+    /** Draws Total Wait and Max Streak per process (sorted from lowest to highest) to visualize starvation tails. */
     @FXML private void onUpdateStarvationChart() {
         int i = starvationCombo.getSelectionModel().getSelectedIndex();
         if (i < 0 || i >= results.size()) return;
@@ -220,6 +242,7 @@ public class MainController {
         processWaitChart.getData().add(w); processWaitChart.getData().add(st);
     }
 
+    /** Configures the fixed columns of the Compare tab table. */
     private void setupCompareTable() {
         col(compareTable, "Algorithm", r -> r.algorithm);
         col(compareTable, "Avg WT", r -> fmt(r.avgWait));       col(compareTable, "P95 WT", r -> fmt(r.p95Wait));
@@ -230,19 +253,24 @@ public class MainController {
         col(compareTable, "CS #", r -> "" + r.contextSwitches);
     }
 
+    /** Tiny functional interface used by {@link #col} to read a formatted string from a table row. */
     private interface TextFn<T> { String get(T item); }
+
+    /** Helper that creates a text column and appends it to a JavaFX {@link TableView}. */
     private <T> void col(TableView<T> t, String title, TextFn<T> fn) {
         TableColumn<T, String> c = new TableColumn<>(title);
         c.setCellValueFactory(v -> new SimpleStringProperty(fn.get(v.getValue())));
         t.getColumns().add(c);
     }
 
+    /** Maps a dropdown index from {@link #METRICS} to the corresponding numeric field in {@link Result}. */
     private double metric(Result r, int m) {
         double[] v = { r.avgWait, r.p95Wait, r.p99Wait, r.maxWait, r.maxSingleWait, r.tailRatio,
                 r.avgTurnaround, r.avgResponse, r.avgStretch, r.cpuUtil, r.jainFairness, r.contextSwitches };
         return v[m];
     }
 
+    /** Displays a standard OK/Cancel modal dialog containing a form grid. */
     private boolean askOk(String title, GridPane content) {
         Dialog<ButtonType> d = new Dialog<>();
         d.setTitle(title); d.getDialogPane().setContent(content);
@@ -250,10 +278,13 @@ public class MainController {
         return d.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK;
     }
 
+    /** Parses a numeric text field safely, falling back to {@code def} on invalid input and enforcing {@code min}. */
     private double num(TextField f, double def, double min) {
+        // Replace ',' with '.' so both European (1,5) and US (1.5) decimal formats work
         try { return Math.max(min, Double.parseDouble(f.getText().trim().replace(',', '.'))); }
         catch (Exception e) { return def; }
     }
 
+    /** Formats a decimal metric to 2 decimal places. */
     private static String fmt(double v) { return String.format("%.2f", v); }
 }

@@ -5,13 +5,20 @@ import process.Process;
 import simulation.Config;
 import java.util.*;
 
-// Generates reproducible synthetic workloads (Uniform, Exponential, or Heavy-Tailed Pareto).
+/**
+ * Parametric synthetic workload generator with a reproducible random seed.
+ * Supports Uniform, Exponential, and Heavy-Tailed (Pareto) burst distributions.
+ */
 public class WorkloadGenerator {
 
     public static final String UNIFORM = "Uniform";
     public static final String EXPONENTIAL = "Exponential";
     public static final String HEAVY_TAILED = "Heavy-Tailed (Pareto)";
 
+    /**
+     * Generates {@code count} mixed CPU-bound and I/O-bound processes using a fixed seed so experiments
+     * can be repeated with identical results. The first 3 processes arrive at t=0 to force contention.
+     */
     public static Workload generate(int count, double ioRatio, String dist, long seed, Config config) {
         Random rnd = new Random(seed);
         List<Process> list = new ArrayList<>();
@@ -45,10 +52,16 @@ public class WorkloadGenerator {
         return new Workload("Synthetic (" + dist + ", N=" + n + ", seed=" + seed + ")", config.copy(), list);
     }
 
+    /**
+     * Samples a CPU burst duration from the chosen distribution.
+     * Heavy-Tailed Pareto creates many short jobs and occasional very long ones, exposing starvation.
+     */
     private static double sample(Random rnd, String dist, double min, double max) {
-        double u = Math.max(0.0001, rnd.nextDouble());
+        double u = Math.max(0.0001, rnd.nextDouble()); // avoid log(0) or division by zero
         if (UNIFORM.equals(dist)) return min + u * (max - min);
+        // Inverse-CDF exponential formula (-ln(u) is positive because 0 < u < 1)
         if (EXPONENTIAL.equals(dist)) return Math.min(min - Math.log(u) * ((min + max) / 2.5), max * 2);
-        return Math.min(min / Math.pow(u, 1.0 / 1.35), max * 3.5); // Heavy-Tailed Pareto
+        // Inverse-CDF Pareto (alpha=1.35) capped at max*3.5 so a single outlier stays readable on the Gantt chart
+        return Math.min(min / Math.pow(u, 1.0 / 1.35), max * 3.5);
     }
 }

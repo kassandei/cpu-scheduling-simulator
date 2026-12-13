@@ -8,19 +8,26 @@ import java.io.IOException;
 import java.nio.file.*;
 import java.util.*;
 
-// Stores all quantitative metrics for one scheduling algorithm.
+/**
+ * Computes and stores all performance, tail-latency, fairness, and starvation metrics
+ * produced by one scheduling algorithm run.
+ */
 public class Result {
 
     private static final Gson gson = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
     public final String key, algorithm;
-    public final transient List<Process> processes;
-    public final transient List<GanttBlock> cpuBlocks, processBlocks;
+    public final List<Process> processes;
+    public final List<GanttBlock> cpuBlocks, processBlocks;
 
     public final double makespan, avgWait, p95Wait, p99Wait, maxWait, maxSingleWait, tailRatio;
     public final double avgTurnaround, avgResponse, avgStretch, cpuUtil, jainFairness;
     public final int contextSwitches;
 
+    /**
+     * Aggregates per-process timings into standard averages, tail percentiles (P95/P99),
+     * max continuous wait streak, slowdown/stretch, and Jain's Fairness Index.
+     */
     public Result(Scheduler s, List<Process> processes, List<GanttBlock> cpuBlocks,
                   List<GanttBlock> processBlocks, double makespan, double busyCpu, int contextSwitches) {
         this.key = s.key;
@@ -44,12 +51,13 @@ public class Result {
             sumS += p.getStretch();
             if (p.maxSingleWait > streak) streak = p.maxSingleWait;
 
-            // Jain's Fairness Index: J = (sum x_i)^2 / (n * sum x_i^2), x_i = CPU_i / Turnaround_i
+            // Jain's Fairness Index: J = (sum x_i)^2 / (n * sum x_i^2), with service rate x_i = CPU_i / Turnaround_i
             double rate = p.getTurnaround() > 0 ? p.getTotalCpu() / p.getTurnaround() : 1;
             sumRate += rate;
             sumRateSq += rate * rate;
         }
 
+        // Sorting waiting times lets us read P95, P99, and Max directly
         Arrays.sort(waits);
         this.avgWait = n > 0 ? sumW / n : 0;
         this.p95Wait = percentile(waits, 95);
@@ -64,15 +72,41 @@ public class Result {
         this.jainFairness = (n > 0 && sumRateSq > 0) ? (sumRate * sumRate) / (n * sumRateSq) : 1;
     }
 
+    /** Returns the p-th percentile (e.g. 95 or 99) from an already sorted array of waiting times. */
     private static double percentile(double[] sorted, int p) {
+        // Maps p% onto a valid index in [0 .. length - 1]
         return sorted.length == 0 ? 0 : sorted[(int) Math.round((p / 100.0) * (sorted.length - 1))];
     }
 
+    /**
+     * Saves the summary metrics of all algorithms to a formatted JSON report.
+     * Uses explicit maps so only clean summary metrics are written (excluding raw Gantt blocks).
+     */
     public static void saveJson(Path path, List<Result> results) throws IOException {
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (Result r : results) {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("algorithm", r.algorithm);
+            row.put("makespan", r.makespan);
+            row.put("avgWait", r.avgWait);
+            row.put("p95Wait", r.p95Wait);
+            row.put("p99Wait", r.p99Wait);
+            row.put("maxWait", r.maxWait);
+            row.put("maxSingleWait", r.maxSingleWait);
+            row.put("tailRatio", r.tailRatio);
+            row.put("avgTurnaround", r.avgTurnaround);
+            row.put("avgResponse", r.avgResponse);
+            row.put("avgStretch", r.avgStretch);
+            row.put("cpuUtil", r.cpuUtil);
+            row.put("jainFairness", r.jainFairness);
+            row.put("contextSwitches", r.contextSwitches);
+            rows.add(row);
+        }
         if (path.getParent() != null) Files.createDirectories(path.getParent());
-        Files.writeString(path, gson.toJson(results));
+        Files.writeString(path, gson.toJson(rows));
     }
 
+    /** Exports all algorithm summary metrics to a CSV file (ready to open in Excel or Sheets). */
     public static void saveCsv(Path path, List<Result> results) throws IOException {
         if (path.getParent() != null) Files.createDirectories(path.getParent());
         StringBuilder sb = new StringBuilder("Algorithm,Avg_WT,P95_WT,P99_WT,Max_WT,Max_Streak,Tail_Ratio,Avg_TT,Avg_RT,Stretch,CPU_%,Jain,CS\n");

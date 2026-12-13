@@ -10,9 +10,13 @@ import workload.WorkloadLoader;
 import java.nio.file.Path;
 import java.util.List;
 
-// Entry point: launches JavaFX GUI (main.fxml), or runs terminal batch mode if a JSON file is passed.
+/**
+ * Application entry point.
+ * Launches the JavaFX graphical interface by default, or runs terminal batch mode when given a JSON file path.
+ */
 public class Main extends Application {
 
+    /** Loads the Scene Builder layout ({@code main.fxml}) and opens the main window. */
     @Override
     public void start(Stage stage) throws Exception {
         FXMLLoader loader = new FXMLLoader(getClass().getResource("/gui/main.fxml"));
@@ -21,12 +25,15 @@ public class Main extends Application {
         stage.show();
     }
 
+    /**
+     * Starts the GUI when called with no arguments; otherwise loads the given JSON workload,
+     * simulates every scheduler, saves JSON/CSV reports, and prints a comparison table.
+     */
     public static void main(String[] args) throws Exception {
         if (args.length == 0) {
             launch(args);
             return;
         }
-        // CLI mode: load JSON -> simulate all algorithms -> save results -> print table
         Workload w = WorkloadLoader.load(Path.of(args[0]));
         List<Result> results = Simulator.runAll(w.processes, w.config);
         Result.saveJson(Path.of("results", "last_results.json"), results);

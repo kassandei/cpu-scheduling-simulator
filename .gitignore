@@ -1,5 +1,6 @@
-### IntelliJ IDEA ###
+### IntelliJ IDEA & Maven ###
 out/
+target/
 .idea/workspace.xml
 .idea/uiDesigner.xml
 .kotlin

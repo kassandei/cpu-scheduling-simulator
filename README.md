@@ -13,20 +13,14 @@ Discrete-Event Simulation (DES) tool in **Java** and **JavaFX** for analyzing an
 
 ## How to Run
 
-### Option 1 — Maven (recommended, works on Windows, macOS & Linux)
+### Maven 
 Requires **JDK 21+** and Maven (bundled inside IntelliJ IDEA):
 
-1. Clone the repository and open the folder in **IntelliJ IDEA** (Maven automatically downloads Gson and the correct JavaFX libraries for your OS).
+1. Clone the repository and open the folder in **IntelliJ IDEA** 
 2. Run from the IntelliJ **Maven** panel: `Plugins → javafx → javafx:run`, or from terminal:
    ```bash
    mvn javafx:run
    ```
-
-### Option 2 — Terminal (CLI batch mode)
-Pass any JSON workload file to run all schedulers in terminal mode and save results to `results/last_results.json` and `results/last_results.csv`:
-```bash
-mvn compile exec:java -Dexec.mainClass="Main" -Dexec.args="workloads/starvation_heavy_tailed.json"
-```
 
 ## Reference
 - Andrew S. Tanenbaum, Herbert Bos, ***Modern Operating Systems***, Pearson.
